@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="買取スカウター">
+<meta name="theme-color" content="#0a0a0a">
+<title>買取スカウター</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:#0a0a0a;color:#f0f0f0;display:flex;flex-direction:column;height:100dvh}
+
+/* ヘッダー */
+#hd{background:#111;border-bottom:0.5px solid #222;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-ic{width:28px;height:28px;background:#00e5a0;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.logo-t{font-size:15px;font-weight:600;color:#f0f0f0;letter-spacing:-0.3px}
+.logo-s{font-size:9px;color:#444;letter-spacing:0.8px}
+#cnt-pill{background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:20px;padding:4px 12px;font-size:11px;color:#666;display:flex;align-items:center;gap:5px}
+#cnt-pill b{color:#00e5a0;font-weight:600}
+
+/* タブ */
+#tabs{display:flex;background:#0a0a0a;border-bottom:0.5px solid #1e1e1e;flex-shrink:0}
+.tab{flex:1;height:40px;border:none;background:transparent;color:#444;font-size:12px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s}
+.tab.sel{color:#00e5a0;border-bottom-color:#00e5a0}
+
+/* スキャンタブ */
+#t-scan{display:flex;flex-direction:column;flex:1;overflow:hidden}
+
+/* カメラ */
+#cam-wrap{position:relative;height:170px;background:#000;flex-shrink:0;overflow:hidden}
+#interactive{width:100%;height:100%}
+#interactive video{width:100%!important;height:100%!important;object-fit:cover}
+#interactive canvas.drawingBuffer{position:absolute;top:0;left:0;width:100%!important;height:100%!important;opacity:0}
+#finder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#fbox{width:230px;height:64px;position:relative}
+#fbox::before,#fbox::after,.fc3,.fc4{content:'';position:absolute;width:20px;height:20px;border-color:#00e5a0;border-style:solid}
+#fbox::before{top:0;left:0;border-width:2px 0 0 2px}
+#fbox::after{top:0;right:0;border-width:2px 2px 0 0}
+.fc3{bottom:0;left:0;border-width:0 0 2px 2px}
+.fc4{bottom:0;right:0;border-width:0 2px 2px 0}
+#beam{position:absolute;left:6px;right:6px;height:1.5px;background:linear-gradient(90deg,transparent,#00e5a0 30%,#00e5a0 70%,transparent);animation:bm 1.8s ease-in-out infinite;top:0}
+@keyframes bm{0%{top:8px;opacity:1}50%{top:calc(100% - 8px);opacity:1}100%{top:8px;opacity:1}}
+#cam-lbl{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:10px;color:rgba(255,255,255,0.3)}
+#cam-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#050505}
+#cam-off p{font-size:11px;color:#333}
+
+/* ステータス */
+#sbar{background:#111;border-top:0.5px solid #1e1e1e;padding:6px 12px;display:flex;align-items:center;gap:7px;flex-shrink:0}
+#sdot{width:6px;height:6px;border-radius:50%;background:#333;flex-shrink:0;transition:background 0.2s}
+#sdot.on{background:#00e5a0}
+#sdot.go{background:#f5a623;animation:bl 0.9s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:0.3}}
+#stxt{font-size:11px;color:#444;flex:1}
+
+/* コントロール */
+#ctrl{background:#111;border-top:0.5px solid #1e1e1e;padding:8px 12px;display:flex;gap:7px;flex-shrink:0}
+#btn-cam{height:38px;padding:0 12px;border-radius:8px;border:0.5px solid #2a2a2a;background:#1a1a1a;color:#f0f0f0;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:all 0.15s}
+#btn-cam.act{background:#00e5a0;color:#000;border-color:#00e5a0}
+#btn-cam:active{transform:scale(0.97)}
+#jan-wrap{flex:1;display:flex;gap:6px}
+#jin{flex:1;height:38px;border-radius:8px;border:0.5px solid #2a2a2a;background:#1a1a1a;color:#f0f0f0;font-size:13px;padding:0 10px}
+#jin::placeholder{color:#2a2a2a}
+#btn-go{height:38px;padding:0 12px;border-radius:8px;border:0.5px solid #2a2a2a;background:#1a1a1a;color:#00e5a0;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+#btn-go:active{transform:scale(0.97)}
+
+/* 価格エリア */
+#price-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#product-card{border-radius:10px;padding:11px 13px;display:flex;align-items:center;gap:10px;border:0.5px solid #1a3a5a;background:#0a1520}
+#product-card.found{border-color:#00e5a040;background:#001a10}
+#product-card.notfound{border-color:#2a2a2a;background:#111}
+#product-img{width:52px;height:52px;border-radius:7px;object-fit:contain;background:#111;flex-shrink:0;display:none;border:0.5px solid #222}
+#product-info{flex:1;min-width:0}
+#product-name{font-size:13px;font-weight:500;color:#f0f0f0;line-height:1.45;margin-bottom:3px;word-break:break-all}
+#product-brand{font-size:10px;color:#444;letter-spacing:0.3px}
+#product-loading{display:flex;align-items:center;gap:6px;font-size:12px;color:#444}
+.ld{width:5px;height:5px;border-radius:50%;background:#00e5a0;display:inline-block;animation:ld 0.9s infinite}
+.ld:nth-child(2){animation-delay:.2s}.ld:nth-child(3){animation-delay:.4s}
+@keyframes ld{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+#price-ph{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#price-ph p{font-size:12px;color:#2a2a2a;text-align:center;line-height:1.6}
+
+/* 価格カード */
+.pcard{background:#141414;border:0.5px solid #222;border-radius:10px;overflow:hidden}
+.sec-label{font-size:10px;font-weight:500;color:#444;letter-spacing:0.8px;padding:10px 12px 6px;display:flex;align-items:center;gap:6px}
+.sec-label::after{content:'';flex:1;height:0.5px;background:#1e1e1e}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 8px}
+.shop-btn{display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:9px;border:none;background:#161616;cursor:pointer;text-decoration:none;transition:background 0.1s;border:0.5px solid #222}
+.shop-btn:active{transform:scale(0.97);background:#1e1e1e}
+.shop-btn.wide{grid-column:span 2}
+.shop-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.shop-info{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:1;min-width:0}
+.shop-name{font-size:12px;font-weight:500;color:#e0e0e0;white-space:nowrap}
+.shop-sub{font-size:10px;color:#444;white-space:nowrap}
+.shop-arrow{font-size:14px;color:#333;flex-shrink:0}
+
+.pc-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:0.5px solid #1e1e1e}
+.pc-name{font-size:11px;font-weight:500;color:#666;display:flex;align-items:center;gap:6px}
+.pc-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot-kt{background:#00e5a0}.dot-am{background:#f5a623}.dot-mc{background:#e5004c}.dot-yh{background:#6e00ff}
+.dot-yd{background:#e60012}.dot-bk{background:#003087}.dot-ed{background:#00a0e9}.dot-ks{background:#00984f}.dot-js{background:#e95513}.dot-pc{background:#e4007f}
+.pc-btns{display:flex;gap:5px}
+.pc-btn{font-size:10px;color:#f0f0f0;background:#222;border:none;border-radius:5px;padding:4px 8px;cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+.pc-btn:active{transform:scale(0.97)}
+.pc-btn.sub{color:#888;background:#1a1a1a}
+.pc-body{padding:10px 12px}
+.pc-desc{font-size:11px;color:#333;margin-top:3px;line-height:1.5}
+
+/* 利益計算 */
+.profit-card{background:#0a1f14;border:1px solid #2a4a3a;border-radius:12px;padding:12px 14px}
+.profit-title{font-size:12px;color:#00b870;font-weight:700;font-weight:500;letter-spacing:0.4px;margin-bottom:10px}
+.p-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.p-inp-wrap{display:flex;flex-direction:column;gap:3px}
+.p-lbl{font-size:11px;color:#888}
+.p-inp{width:100%;height:40px;border-radius:7px;border:1px solid #2a4a3a;background:#0f1f18;color:#ffffff;font-size:15px;padding:0 10px;font-weight:500}
+.p-inp::placeholder{color:#334a3a}
+#profit-result{font-size:13px;color:#aaa;padding-top:10px;border-top:1px solid #2a4a3a;margin-top:4px}
+.profit-pos{color:#00e5a0}
+.profit-neg{color:#e5004c}
+
+/* メモカード */
+.memo-card{background:#0f0f14;border:0.5px solid #22223a;border-radius:10px;padding:10px 12px}
+.memo-title{font-size:11px;color:#4444aa;font-weight:500;letter-spacing:0.4px;margin-bottom:8px}
+#memo-in{width:100%;height:60px;border-radius:7px;border:0.5px solid #22223a;background:#050508;color:#aaa;font-size:12px;padding:6px 8px;resize:none;font-family:inherit}
+#memo-in::placeholder{color:#222233}
+
+/* 履歴タブ */
+#t-hist{flex:1;overflow-y:auto;display:none;flex-direction:column;-webkit-overflow-scrolling:touch}
+#hist-top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:0.5px solid #1e1e1e;flex-shrink:0}
+#hist-top span{font-size:12px;color:#444;font-weight:500}
+.hist-actions{display:flex;gap:8px}
+#btn-csv{font-size:11px;color:#00e5a0;background:none;border:0.5px solid #1a3025;border-radius:5px;padding:3px 8px;cursor:pointer}
+#btn-clr{font-size:11px;color:#444;background:none;border:none;cursor:pointer}
+#hlist{flex:1;overflow-y:auto}
+.hi{display:flex;align-items:center;padding:11px 14px;border-bottom:0.5px solid #141414;cursor:pointer;gap:10px}
+.hi:active{background:#141414}
+.hi-code{font-size:13px;font-weight:500;color:#ccc;font-family:monospace;flex:1}
+.hi-memo{font-size:10px;color:#444;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.hi-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.hi-time{font-size:10px;color:#333}
+.hi-new{font-size:10px;background:#00e5a010;color:#00e5a0;padding:2px 6px;border-radius:8px}
+.hi-profit{font-size:11px;font-weight:500}
+#hist-empty{padding:40px;text-align:center;font-size:13px;color:#222}
+
+/* 使い方タブ */
+#t-help{flex:1;overflow-y:auto;display:none;padding:14px;-webkit-overflow-scrolling:touch}
+.help-sec{margin-bottom:18px}
+.help-sec h3{font-size:12px;font-weight:500;color:#00e5a0;margin-bottom:10px;padding-bottom:6px;border-bottom:0.5px solid #1e1e1e;letter-spacing:0.5px}
+.help-item{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+.help-n{width:20px;height:20px;border-radius:50%;background:#1a1a1a;border:0.5px solid #2a2a2a;display:flex;align-items:center;justify-content:center;font-size:10px;color:#666;flex-shrink:0;margin-top:1px}
+.help-txt{font-size:13px;color:#666;line-height:1.75}
+.help-txt b{color:#f0f0f0;font-weight:500}
+
+/* トースト */
+#toast{position:absolute;top:70px;left:50%;transform:translateX(-50%) translateY(-60px);background:#00e5a0;color:#000;font-size:12px;font-weight:600;padding:7px 18px;border-radius:20px;z-index:999;transition:transform 0.25s ease;pointer-events:none;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#foot-pad{height:env(safe-area-inset-bottom);background:#111;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div id="toast">スキャン完了</div>
+
+<div id="hd">
+  <div class="logo">
+    <div class="logo-ic">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#000" stroke-width="2.5"><path d="M3 9V6a2 2 0 012-2h3M15 4h3a2 2 0 012 2v3M21 15v3a2 2 0 01-2 2h-3M9 20H6a2 2 0 01-2-2v-3"/></svg>
+    </div>
+    <div><div class="logo-t">買取スカウター</div><div class="logo-s">ALL-IN-ONE PRO</div></div>
+  </div>
+  <div id="cnt-pill"><b id="cnt">0</b> 件スキャン</div>
+</div>
+
+<div id="tabs">
+  <button class="tab sel" onclick="showTab('scan',this)">スキャン</button>
+  <button class="tab" onclick="showTab('hist',this)">履歴</button>
+  <button class="tab" onclick="showTab('help',this)">使い方</button>
+</div>
+
+<div id="t-scan">
+  <div id="cam-wrap">
+    <div id="interactive"></div>
+    <div id="finder"><div id="fbox"><div class="fc3"></div><div class="fc4"></div><div id="beam"></div></div></div>
+    <div id="cam-lbl">バーコードを枠内に合わせてください</div>
+    <div id="cam-off">
+      <svg width="36" height="36" fill="none" viewBox="0 0 40 40" stroke="#333" stroke-width="1.5"><rect x="3" y="9" width="34" height="24" rx="3"/><circle cx="20" cy="21" r="7"/><rect x="14" y="5" width="12" height="5" rx="2"/></svg>
+      <p>カメラ起動ボタンを押してください</p>
+    </div>
+  </div>
+
+  <div id="sbar"><div id="sdot"></div><span id="stxt">待機中 — バーコードをスキャンするか手入力</span></div>
+
+  <div id="ctrl">
+    <button id="btn-cam" onclick="toggleCam()">
+      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 10l4.553-2.553A1 1 0 0121 8.382v7.236a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></svg>
+      カメラ起動
+    </button>
+    <div id="jan-wrap">
+      <input id="jin" type="text" inputmode="numeric" placeholder="JANコード（13桁）" maxlength="14" onkeydown="if(event.key==='Enter')doSearch(this.value.trim())">
+      <button id="btn-go" onclick="doSearch(document.getElementById('jin').value.trim())">検索</button>
+    </div>
+  </div>
+
+  <div id="price-area">
+    <div id="price-ph">
+      <svg width="48" height="48" fill="none" viewBox="0 0 60 60" stroke="#222" stroke-width="1.2"><rect x="5" y="5" width="50" height="50" rx="6" stroke-dasharray="6 4"/><line x1="15" y1="30" x2="19" y2="30" stroke-width="2"/><line x1="23" y1="20" x2="23" y2="40" stroke-width="2"/><line x1="27" y1="24" x2="27" y2="36" stroke-width="2"/><line x1="31" y1="22" x2="31" y2="38" stroke-width="2"/><line x1="35" y1="18" x2="35" y2="42" stroke-width="2"/><line x1="39" y1="26" x2="39" y2="34" stroke-width="2"/></svg>
+      <p>スキャンまたはJANコードを入力</p>
+    </div>
+  </div>
+</div>
+
+<div id="t-hist">
+  <div id="hist-top">
+    <span>スキャン履歴</span>
+    <div class="hist-actions">
+      <button id="btn-csv" onclick="exportCSV()">CSV保存</button>
+      <button id="btn-clr" onclick="clearHist()">クリア</button>
+    </div>
+  </div>
+  <div id="hlist"><div id="hist-empty">まだ履歴がありません</div></div>
+</div>
+
+<div id="t-help">
+  <div class="help-sec">
+    <h3>基本の使い方</h3>
+    <div class="help-item"><div class="help-n">1</div><div class="help-txt"><b>カメラ起動</b>ボタンを押す → カメラが起動します</div></div>
+    <div class="help-item"><div class="help-n">2</div><div class="help-txt">商品の<b>バーコード</b>を枠内に合わせると自動で読み取ります</div></div>
+    <div class="help-item"><div class="help-n">3</div><div class="help-txt"><b>買取ナビ・Amazon・メルカリ・ヤフオク・家電量販店6社</b>のボタンが表示されます</div></div>
+    <div class="help-item"><div class="help-n">4</div><div class="help-txt">2秒後に自動リセット → すぐ次の商品をスキャン可能</div></div>
+  </div>
+  <div class="help-sec">
+    <h3>利益計算</h3>
+    <div class="help-item"><div class="help-n">1</div><div class="help-txt"><b>仕入れ価格</b>（買う値段）と<b>販売価格</b>（売る値段）を入力</div></div>
+    <div class="help-item"><div class="help-n">2</div><div class="help-txt">利益が<b>緑＝プラス / 赤＝マイナス</b>で即表示されます</div></div>
+    <div class="help-item"><div class="help-n">3</div><div class="help-txt">手数料・送料も入れると正確な利益が計算できます</div></div>
+  </div>
+  <div class="help-sec">
+    <h3>履歴・CSV保存</h3>
+    <div class="help-item"><div class="help-n">1</div><div class="help-txt">スキャンした商品は<b>履歴タブ</b>に自動保存されます（50件）</div></div>
+    <div class="help-item"><div class="help-n">2</div><div class="help-txt"><b>CSV保存</b>ボタンで履歴をExcelで開けるファイルに書き出せます</div></div>
+    <div class="help-item"><div class="help-n">3</div><div class="help-txt">商品に<b>メモ</b>を残せます。仕入れ状況の管理に活用できます</div></div>
+  </div>
+</div>
+
+<div id="foot-pad"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+'use strict';
+let isOn=false,cnt=0,hist=[],curCode='';
+let streamRef=null,decodeLoop=null;
+
+function showTab(id,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  ['scan','hist','help'].forEach(x=>{
+    const el=document.getElementById('t-'+x);
+    el.style.display='none';
+  });
+  const el=document.getElementById('t-'+id);
+  el.style.display='flex';
+  el.style.flexDirection='column';
+}
+
+function setSt(cls,txt){
+  const dot=document.getElementById('sdot');
+  if(dot)dot.className=cls;
+  const stxt=document.getElementById('stxt');
+  if(stxt)stxt.textContent=txt||'';
+}
+
+function showToast(msg,isErr){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=isErr?'#ff3b5c':'#00e5a0';
+  t.style.color=isErr?'#fff':'#000';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+function doSearch(code){
+  code=(code||'').replace(/\s/g,'');
+  if(!code||code.length<3){showToast('コードが短すぎます',true);return;}
+  curCode=code;
+  document.getElementById('jin').value='';
+  document.getElementById('price-ph').style.display='none';
+  showPrices(code);
+  fetchProductName(code);
+  addHist(code);
+  setSt('on',code+' — 検索完了');
+
+  // ① 買取ナビを自動オープン（別タブ）
+  window.open('https://kaitori.app/#'+encodeURIComponent(code),'_blank');
+
+  // ② JANをクリップボードに自動コピー
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).catch(()=>{});
+    }else{
+      const el=document.createElement('textarea');
+      el.value=code;el.style.position='fixed';el.style.opacity='0';
+      document.body.appendChild(el);el.focus();el.select();
+      document.execCommand('copy');document.body.removeChild(el);
+    }
+  }catch(e){}
+  // ③ カメラはそのまま継続（何もしない）
+}
+
+// 商品名を複数の無料APIから取得
+async function fetchProductName(code){
+  const card=document.getElementById('product-card');
+  if(!card)return;
+
+  // ① Open Food Facts（食品系）
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+    const d=await r.json();
+    if(d.status===1&&d.product){
+      const name=d.product.product_name_ja||d.product.product_name||'';
+      const brand=d.product.brands||'';
+      const img=d.product.image_small_url||d.product.image_url||'';
+      if(name){
+        showProductInfo(name,brand,img,'found');
+        return;
+      }
+    }
+  }catch(e){}
+
+  // ② Open Product Data (UPCitemdb)
+  try{
+    const r=await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`);
+    const d=await r.json();
+    if(d.items&&d.items.length>0){
+      const item=d.items[0];
+      const name=item.title||'';
+      const brand=item.brand||'';
+      const img=(item.images&&item.images[0])||'';
+      if(name){
+        showProductInfo(name,brand,img,'found');
+        return;
+      }
+    }
+  }catch(e){}
+
+  // ③ どこにもない場合
+  showProductInfo('商品名が見つかりませんでした','JANコード: '+code,'','notfound');
+}
+
+function showProductInfo(name,brand,img,status){
+  const card=document.getElementById('product-card');
+  const loading=document.getElementById('product-loading');
+  const nameEl=document.getElementById('product-name');
+  const brandEl=document.getElementById('product-brand');
+  const imgEl=document.getElementById('product-img');
+  if(!card)return;
+  card.className=status;
+  if(loading)loading.style.display='none';
+  if(nameEl){nameEl.style.display='block';nameEl.textContent=name;}
+  if(brandEl&&brand){brandEl.style.display='block';brandEl.textContent=brand;}
+  if(imgEl&&img){
+    imgEl.src=img;
+    imgEl.style.display='block';
+    imgEl.onerror=()=>{imgEl.style.display='none';};
+  }
+}
+
+function showPrices(code){
+  const area=document.getElementById('price-area');
+  area.innerHTML=`
+    <div id="product-card">
+      <img id="product-img" src="" alt="">
+      <div id="product-info">
+        <div id="product-loading"><span class="ld"></span><span class="ld"></span><span class="ld"></span><span style="margin-left:4px">商品名を検索中...</span></div>
+        <div id="product-name" style="display:none"></div>
+        <div id="product-brand" style="display:none"></div>
+      </div>
+    </div>
+    <div class="sec-label">買取・フリマ・オークション</div>
+    <div class="btn-grid">
+      <a class="shop-btn wide" href="https://kaitori.app/#${code}" target="_blank">
+        <div class="shop-dot" style="background:#00e5a0"></div>
+        <div class="shop-info"><div class="shop-name">買取ナビ</div><div class="shop-sub">15店舗の買取価格を一括比較</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://www.amazon.co.jp/s?k=${code}" target="_blank">
+        <div class="shop-dot" style="background:#f5a623"></div>
+        <div class="shop-info"><div class="shop-name">Amazon</div><div class="shop-sub">新品・中古</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://www.amazon.co.jp/s?k=${code}&i=merchant-items" target="_blank">
+        <div class="shop-dot" style="background:#f5a623"></div>
+        <div class="shop-info"><div class="shop-name">Amazon</div><div class="shop-sub">出品者価格</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://jp.mercari.com/search/?keyword=${code}&status=sold_out" target="_blank">
+        <div class="shop-dot" style="background:#e5004c"></div>
+        <div class="shop-info"><div class="shop-name">メルカリ</div><div class="shop-sub">売れた価格</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://jp.mercari.com/search/?keyword=${code}" target="_blank">
+        <div class="shop-dot" style="background:#e5004c"></div>
+        <div class="shop-info"><div class="shop-name">メルカリ</div><div class="shop-sub">出品中</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://auctions.yahoo.co.jp/search/search?p=${code}&va=${code}&b=1&n=20&s1=end&o1=d&f=0x2" target="_blank">
+        <div class="shop-dot" style="background:#6e00ff"></div>
+        <div class="shop-info"><div class="shop-name">ヤフオク</div><div class="shop-sub">落札済み</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://auctions.yahoo.co.jp/search/search?p=${code}" target="_blank">
+        <div class="shop-dot" style="background:#6e00ff"></div>
+        <div class="shop-info"><div class="shop-name">ヤフオク</div><div class="shop-sub">出品中</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+    </div>
+    <div class="sec-label">価格比較</div>
+    <div class="btn-grid">
+      <a class="shop-btn wide" href="https://kakaku.com/search_results/?query=${code}" target="_blank">
+        <div class="shop-dot" style="background:#e63500"></div>
+        <div class="shop-info"><div class="shop-name">価格.com</div><div class="shop-sub">最安値・スペック・レビューを一括比較</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+    </div>
+    <div class="sec-label">家電量販店</div>
+    <div class="btn-grid">
+      <a class="shop-btn" href="https://www.yamada-denkiweb.com/search/?keyword=${code}" target="_blank">
+        <div class="shop-dot" style="background:#e60012"></div>
+        <div class="shop-info"><div class="shop-name">ヤマダ電機</div><div class="shop-sub">全国最大手</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://www.biccamera.com/bc/category/?q=${code}" target="_blank">
+        <div class="shop-dot" style="background:#003087"></div>
+        <div class="shop-info"><div class="shop-name">ビックカメラ</div><div class="shop-sub">高ポイント還元</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://www.edion.com/search/?searchFor=${code}" target="_blank">
+        <div class="shop-dot" style="background:#00a0e9"></div>
+        <div class="shop-info"><div class="shop-name">エディオン</div><div class="shop-sub">近畿・中四国</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://www.ksdenki.com/search/?category=&word=${code}" target="_blank">
+        <div class="shop-dot" style="background:#00984f"></div>
+        <div class="shop-info"><div class="shop-name">ケーズデンキ</div><div class="shop-sub">現金値引き</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://joshinweb.jp/search.html?ACT=01&QS=${code}" target="_blank">
+        <div class="shop-dot" style="background:#e95513"></div>
+        <div class="shop-info"><div class="shop-name">ジョーシン</div><div class="shop-sub">関西・ホビー</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+      <a class="shop-btn" href="https://www.yodobashi.com/?word=${code}" target="_blank">
+        <div class="shop-dot" style="background:#e4007f"></div>
+        <div class="shop-info"><div class="shop-name">ヨドバシ</div><div class="shop-sub">10%還元・送料無料</div></div>
+        <div class="shop-arrow">›</div>
+      </a>
+    </div>
+    <div class="profit-card">
+      <div class="profit-title">利益計算</div>
+      <div class="p-grid">
+        <div class="p-inp-wrap">
+          <div class="p-lbl">仕入れ価格（買う値段）</div>
+          <input class="p-inp" id="buy-p" type="number" inputmode="numeric" placeholder="例: 1000" oninput="calcProfit()">
+        </div>
+        <div class="p-inp-wrap">
+          <div class="p-lbl">販売価格（売る値段）</div>
+          <input class="p-inp" id="sell-p" type="number" inputmode="numeric" placeholder="例: 3000" oninput="calcProfit()">
+        </div>
+        <div class="p-inp-wrap">
+          <div class="p-lbl">手数料・送料（任意）</div>
+          <input class="p-inp" id="fee-p" type="number" inputmode="numeric" placeholder="例: 300" oninput="calcProfit()">
+        </div>
+        <div class="p-inp-wrap">
+          <div class="p-lbl">目標利益率（任意）</div>
+          <input class="p-inp" id="target-p" type="number" inputmode="numeric" placeholder="例: 30">
+        </div>
+      </div>
+      <div id="profit-result"><span style="color:#555">仕入れ・販売価格を入力してください</span></div>
+    </div>
+    <div class="memo-card">
+      <div class="memo-title">メモ（商品コード: ${code}）</div>
+      <textarea class="p-inp" id="memo-in" placeholder="仕入れ状況・コンディション・気になる点など..." style="height:60px;resize:none" oninput="saveMemo('${code}',this.value)"></textarea>
+    </div>
+  `;
+  const saved=localStorage.getItem('memo_'+code);
+  if(saved)document.getElementById('memo-in').value=saved;
+}
+
+function saveMemo(code,val){
+  try{localStorage.setItem('memo_'+code,val);}catch(e){}
+  const item=hist.find(h=>h.code===code);
+  if(item){item.memo=val;renderHist();}
+}
+
+function calcProfit(){
+  const buy=parseFloat(document.getElementById('buy-p').value)||0;
+  const sell=parseFloat(document.getElementById('sell-p').value)||0;
+  const fee=parseFloat(document.getElementById('fee-p').value)||0;
+  const res=document.getElementById('profit-result');
+  if(!buy||!sell){res.innerHTML='<span style="color:#333"><span style="color:#555">仕入れ・販売価格を入力してください</span></span>';return;}
+  const profit=sell-buy-fee;
+  const margin=sell>0?Math.round(profit/sell*100):0;
+  const cls=profit>0?'profit-pos':profit<0?'profit-neg':'';
+  const arrow=profit>0?'+':'';
+  const item=hist.find(h=>h.code===curCode);
+  if(item){item.profit=profit;item.sell=sell;renderHist();}
+  res.innerHTML=`
+    <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="color:#444;font-size:11px">仕入れ</span><span style="color:#666">${buy.toLocaleString()}円</span></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="color:#444;font-size:11px">販売</span><span style="color:#666">${sell.toLocaleString()}円</span></div>
+    ${fee?`<div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="color:#444;font-size:11px">手数料</span><span style="color:#666">-${fee.toLocaleString()}円</span></div>`:''}
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;padding-top:8px;border-top:0.5px solid #1a3025">
+      <span style="color:#555;font-size:12px">利益</span>
+      <span style="font-size:22px;font-weight:600" class="${cls}">${arrow}${profit.toLocaleString()}円 <span style="font-size:12px;font-weight:400">(${margin}%)</span></span>
+    </div>
+  `;
+}
+
+function addHist(code){
+  cnt++;
+  document.getElementById('cnt').textContent=cnt;
+  const now=new Date();
+  const t=[now.getHours(),now.getMinutes(),now.getSeconds()].map(n=>n.toString().padStart(2,'0')).join(':');
+  const d=[now.getFullYear(),now.getMonth()+1,now.getDate()].map((n,i)=>i>0?String(n).padStart(2,'0'):n).join('/');
+  const existing=hist.findIndex(h=>h.code===code);
+  if(existing>=0)hist.splice(existing,1);
+  hist.unshift({code,t,d,memo:'',profit:null,sell:null});
+  if(hist.length>50)hist.pop();
+  renderHist();
+}
+
+function renderHist(){
+  const list=document.getElementById('hlist');
+  if(!hist.length){list.innerHTML='<div id="hist-empty">まだ履歴がありません</div>';return;}
+  list.innerHTML=hist.map((h,i)=>`
+    <div class="hi" onclick="doSearch('${h.code}');showTab('scan',document.querySelectorAll('.tab')[0])">
+      <div style="flex:1;min-width:0">
+        <div class="hi-code">${h.code}</div>
+        ${h.memo?`<div class="hi-memo">${h.memo}</div>`:''}
+      </div>
+      <div class="hi-r">
+        <div style="display:flex;gap:5px;align-items:center">
+          <span class="hi-time">${h.d} ${h.t}</span>
+          ${i===0?'<span class="hi-new">最新</span>':''}
+        </div>
+        ${h.profit!==null?`<span class="hi-profit ${h.profit>=0?'profit-pos':'profit-neg'}">${h.profit>=0?'+':''}${h.profit.toLocaleString()}円</span>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function clearHist(){
+  if(!confirm('履歴をすべて削除しますか？'))return;
+  hist=[];cnt=0;
+  document.getElementById('cnt').textContent='0';
+  renderHist();
+}
+
+function exportCSV(){
+  if(!hist.length){alert('履歴がありません');return;}
+  const rows=[['日付','時刻','JANコード','利益(円)','販売価格(円)','メモ']];
+  hist.forEach(h=>rows.push([h.d,h.t,h.code,h.profit??'',h.sell??'',h.memo||'']));
+  const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const bom='\uFEFF';
+  const blob=new Blob([bom+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  const now=new Date();
+  a.download=`買取スカウター_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function toggleCam(){isOn?stopCam():startCam();}
+
+async function startCam(){
+  const btn=document.getElementById('btn-cam');
+  const camOff=document.getElementById('cam-off');
+  btn.disabled=true;
+  setSt('go','カメラ起動中...');
+
+  try{
+    // ZXing 高速スキャン設定
+    const hints=new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[
+      ZXing.BarcodeFormat.EAN_13,
+      ZXing.BarcodeFormat.EAN_8,
+      ZXing.BarcodeFormat.UPC_A,
+      ZXing.BarcodeFormat.UPC_E,
+      ZXing.BarcodeFormat.CODE_128,
+      ZXing.BarcodeFormat.CODE_39,
+      ZXing.BarcodeFormat.ITF,
+      ZXing.BarcodeFormat.QR_CODE,
+    ]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+    const reader=new ZXing.MultiFormatReader();
+    reader.setHints(hints);
+
+    // 高解像度・高フレームレートで取得
+    streamRef=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60}}
+    });
+
+    const video=document.createElement('video');
+    video.setAttribute('playsinline','');
+    video.setAttribute('muted','');
+    video.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
+    const interactive=document.getElementById('interactive');
+    interactive.innerHTML='';
+    interactive.appendChild(video);
+    video.srcObject=streamRef;
+    await video.play();
+
+    if(camOff)camOff.style.display='none';
+    isOn=true;
+    btn.disabled=false;
+    btn.classList.add('act');
+    btn.innerHTML='<svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/></svg> 停止';
+    setSt('go','スキャン中...');
+
+    // requestAnimationFrame で毎フレームデコード（最速）
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    let lastCode='',cooldown=false;
+
+    function tick(){
+      if(!isOn)return;
+      if(video.readyState===video.HAVE_ENOUGH_DATA&&video.videoWidth>0){
+        canvas.width=video.videoWidth;
+        canvas.height=video.videoHeight;
+        ctx.drawImage(video,0,0);
+        try{
+          const luminance=new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+          const binary=new ZXing.HybridBinarizer(luminance);
+          const bmp=new ZXing.BinaryBitmap(binary);
+          const result=reader.decode(bmp);
+          if(result){
+            const code=result.getText();
+            if(code&&code!==lastCode&&!cooldown){
+              lastCode=code;cooldown=true;
+              navigator.vibrate&&navigator.vibrate([30,10,30]);
+              showToast('✓ '+code);
+              doSearch(code);
+              setTimeout(()=>{cooldown=false;lastCode='';setSt('go','次の商品をかざしてください');},2000);
+            }
+          }
+        }catch(e){}
+      }
+      decodeLoop=requestAnimationFrame(tick);
+    }
+    tick();
+
+  }catch(err){
+    btn.disabled=false;
+    if(err.name==='NotAllowedError'){
+      showToast('カメラの許可が必要です',true);
+    }else{
+      showToast('カメラエラー',true);
+    }
+    stopCam();
+  }
+}
+
+function stopCam(){
+  isOn=false;
+  if(decodeLoop){cancelAnimationFrame(decodeLoop);decodeLoop=null;}
+  if(streamRef){streamRef.getTracks().forEach(t=>t.stop());streamRef=null;}
+  document.getElementById('interactive').innerHTML='';
+  const camOff=document.getElementById('cam-off');
+  if(camOff)camOff.style.display='flex';
+  const btn=document.getElementById('btn-cam');
+  btn.classList.remove('act');
+  btn.innerHTML='<svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 10l4.553-2.553A1 1 0 0121 8.382v7.236a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></svg> カメラ起動';
+  setSt('','待機中');
+}
+</script>
+</body>
+</html>
